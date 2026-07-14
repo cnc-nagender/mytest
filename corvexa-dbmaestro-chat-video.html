@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Corvexa × DBmaestro — Chat Animation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --stage:#120E28; --stage-2:#1B1440;
+    --violet:#6C5CE7; --violet-deep:#4F3DD6; --violet-soft:#F2F0FC;
+    --surface:#FFFFFF; --ink:#201C3A; --muted:#6E6A8A; --line:#E8E5F5;
+    --human:#0E9F86; --human-soft:#E4F6F1; --ok:#22B573;
+    --display:'Bricolage Grotesque', system-ui, sans-serif;
+    --body:'Inter', system-ui, sans-serif;
+    --r-lg:22px; --r-sm:8px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{font-family:var(--body);background:var(--stage);color:var(--surface);display:flex;flex-direction:column;align-items:center;overflow:hidden}
+
+  .stage{
+    position:relative;flex:1;width:100%;display:flex;align-items:center;justify-content:center;
+    background:
+      radial-gradient(900px 600px at 68% 18%, rgba(108,92,231,.28), transparent 60%),
+      radial-gradient(700px 500px at 22% 85%, rgba(79,61,214,.22), transparent 60%),
+      linear-gradient(160deg, var(--stage) 0%, var(--stage-2) 100%);
+  }
+  .scenario-chip{position:absolute;top:28px;left:32px;display:flex;align-items:center;gap:12px;opacity:0;transform:translateY(-6px);transition:opacity .5s,transform .5s}
+  .scenario-chip.show{opacity:1;transform:none}
+  .scenario-chip .num{font-family:var(--display);font-weight:800;font-size:15px;background:var(--violet);border-radius:999px;padding:6px 13px;letter-spacing:.04em}
+  .scenario-chip .label{font-size:14px;font-weight:500;color:#CBC6EE;letter-spacing:.02em}
+  .brandmark{position:absolute;bottom:26px;right:32px;font-family:var(--display);font-weight:700;font-size:15px;color:#CBC6EE}
+  .brandmark b{color:#fff}
+  .brandmark span{color:#8F86C9;font-weight:500}
+  .dots{position:absolute;bottom:30px;left:32px;display:flex;gap:8px}
+  .dots i{width:8px;height:8px;border-radius:50%;background:#3A3160;transition:background .3s,transform .3s}
+  .dots i.on{background:var(--violet);transform:scale(1.25)}
+
+  .titlecard{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;background:linear-gradient(160deg, rgba(18,14,40,.94), rgba(27,20,64,.94));opacity:0;pointer-events:none;transition:opacity .6s;z-index:5;padding:0 24px}
+  .titlecard.show{opacity:1}
+  .titlecard .kicker{font-size:13px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:#9C92DD}
+  .titlecard h2{font-family:var(--display);font-weight:800;font-size:clamp(30px,4.6vw,52px);line-height:1.06;max-width:16ch}
+  .titlecard h2 em{font-style:normal;color:#A79BFF}
+  .titlecard .sub{font-size:15px;color:#B7B0E4;max-width:46ch;line-height:1.5}
+
+  .widget{width:min(410px,92vw);height:min(660px,84vh);background:var(--surface);color:var(--ink);border-radius:26px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 40px 90px -20px rgba(8,4,30,.75),0 0 0 1px rgba(255,255,255,.07)}
+  .w-head{display:flex;align-items:center;gap:11px;padding:15px 18px;background:linear-gradient(120deg,var(--violet-deep),var(--violet));color:#fff;flex-shrink:0}
+  .avatar{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:17px;flex-shrink:0}
+  .w-head .t{line-height:1.2}
+  .w-head .t b{font-family:var(--display);font-weight:700;font-size:16px;display:block}
+  .w-head .t small{font-size:11.5px;opacity:.85;font-weight:500}
+  .live{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;background:rgba(255,255,255,.14);padding:5px 10px;border-radius:999px}
+  .live i{width:6px;height:6px;border-radius:50%;background:#5BF0B8;animation:pulse 1.6s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+  .chat{flex:1;overflow-y:auto;padding:18px 16px 14px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,#FBFAFF 0%,#F6F4FD 100%);scrollbar-width:none}
+  .chat::-webkit-scrollbar{display:none}
+  .msg{max-width:82%;padding:11px 14px;border-radius:var(--r-lg);font-size:14px;line-height:1.5;opacity:0;transform:translateY(10px) scale(.98);animation:pop .38s cubic-bezier(.2,.9,.3,1.2) forwards;white-space:pre-line}
+  @keyframes pop{to{opacity:1;transform:none}}
+  .msg.bot{align-self:flex-start;background:var(--violet-soft);border-bottom-left-radius:var(--r-sm)}
+  .msg.visitor{align-self:flex-end;color:#fff;border-bottom-right-radius:var(--r-sm);background:linear-gradient(120deg,var(--violet-deep),var(--violet));box-shadow:0 8px 18px -8px rgba(79,61,214,.55)}
+  .msg.human{align-self:flex-start;background:var(--human-soft);border-bottom-left-radius:var(--r-sm)}
+  .msg b{font-weight:650}
+  .who{font-size:11px;font-weight:600;color:var(--human);margin:2px 4px -4px;opacity:0;animation:pop .3s .05s forwards}
+
+  .sys{align-self:center;font-size:11.5px;font-weight:600;color:var(--muted);background:#fff;border:1px solid var(--line);padding:6px 14px;border-radius:999px;display:flex;align-items:center;gap:7px;opacity:0;animation:pop .4s forwards}
+  .sys .tick{color:var(--ok);font-weight:800}
+  .sys .h-dot{width:7px;height:7px;border-radius:50%;background:var(--human)}
+
+  .qcard{align-self:flex-start;max-width:88%;background:#fff;border:1px solid var(--line);border-left:4px solid var(--violet);border-radius:16px;padding:13px 15px;opacity:0;transform:translateY(10px);animation:pop .4s forwards}
+  .qcard .q{font-size:13.5px;line-height:1.55}
+  .qcard .q b{color:var(--violet-deep)}
+  .qcard .att{margin-top:9px;display:flex;align-items:center;gap:9px}
+  .qcard .ibm{font-family:var(--display);font-weight:800;font-size:12px;letter-spacing:.08em;background:var(--ink);color:#fff;border-radius:6px;padding:4px 8px}
+  .qcard .att small{font-size:11.5px;color:var(--muted);line-height:1.35;font-weight:500}
+
+  .capcard .cap-label{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--violet-deep);margin-bottom:6px}
+  .capbtn{align-self:flex-start;font-family:var(--body);font-size:13.5px;font-weight:600;color:#fff;background:linear-gradient(120deg,var(--violet-deep),var(--violet));border-radius:999px;padding:10px 20px;box-shadow:0 8px 18px -8px rgba(79,61,214,.55);opacity:0;transform:translateY(10px) scale(.98);animation:pop .38s cubic-bezier(.2,.9,.3,1.2) forwards;transition:transform .15s,background .25s,color .25s,box-shadow .25s}
+  .capbtn.pressed{transform:scale(.92)}
+  .capbtn.sent{background:#E9F9F0;color:var(--ok);box-shadow:none}
+
+  .typing{align-self:flex-start;background:var(--violet-soft);border-radius:var(--r-lg);border-bottom-left-radius:var(--r-sm);padding:13px 16px;display:flex;gap:5px;opacity:0;animation:pop .25s forwards}
+  .typing.h{background:var(--human-soft)}
+  .typing.v{align-self:flex-end;background:linear-gradient(120deg,var(--violet-deep),var(--violet));border-radius:var(--r-lg);border-bottom-right-radius:var(--r-sm);border-bottom-left-radius:var(--r-lg)}
+  .typing s{width:7px;height:7px;border-radius:50%;background:#A79BFF;text-decoration:none;animation:tp 1.1s infinite}
+  .typing.h s{background:#6FCDB9}
+  .typing.v s{background:rgba(255,255,255,.75)}
+  .typing s:nth-child(2){animation-delay:.15s}
+  .typing s:nth-child(3){animation-delay:.3s}
+  @keyframes tp{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-5px);opacity:1}}
+
+  .w-foot{flex-shrink:0;display:flex;align-items:center;gap:9px;padding:11px 14px;border-top:1px solid var(--line);background:#fff}
+  .w-foot .fakein{flex:1;border:1.5px solid var(--line);border-radius:999px;padding:9px 15px;font-size:13px;color:#A9A4C6;white-space:nowrap;overflow:hidden}
+  .w-foot .fakein .typed{color:var(--ink);font-weight:500}
+  .w-foot .fakein .caret{display:inline-block;width:1.5px;height:14px;background:var(--violet);vertical-align:-2px;margin-left:1px;animation:pulse .9s infinite}
+  .send{width:37px;height:37px;border-radius:50%;flex-shrink:0;background:linear-gradient(120deg,var(--violet-deep),var(--violet));display:flex;align-items:center;justify-content:center;transition:transform .15s,filter .2s}
+  .send.pressed{transform:scale(.85);filter:brightness(1.2)}
+  .send svg{width:15px;height:15px;fill:#fff}
+  .foot-note{flex-shrink:0;text-align:center;font-size:10.5px;color:#A9A4C6;padding:0 0 9px;background:#fff;font-weight:500}
+
+  .controls{flex-shrink:0;width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:13px 16px;background:#0C0920;border-top:1px solid #241D4A;flex-wrap:wrap}
+  .controls button{font-family:var(--body);font-size:12.5px;font-weight:600;color:#DAD5F5;background:#221B4A;border:1px solid #352C68;border-radius:999px;padding:8px 15px;cursor:pointer;transition:background .2s}
+  .controls button:hover{background:#2C2360}
+  .controls button.primary{background:var(--violet);border-color:var(--violet)}
+  .controls .sep{width:1px;height:20px;background:#2C2456}
+  .controls .lbl{font-size:11px;color:#8F86C9;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+
+  @media (prefers-reduced-motion: reduce){.msg,.sys,.qcard,.typing{animation-duration:.01s}}
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="scenario-chip" id="chip"><span class="num" id="chipNum">01</span><span class="label" id="chipLabel"></span></div>
+
+  <div class="widget" aria-label="Corvexa chat widget demo">
+    <div class="w-head">
+      <div class="avatar">C</div>
+      <div class="t"><b>Corvexa</b><small>AI assistant &middot; dbmaestro.com</small></div>
+      <div class="live"><i></i>Online</div>
+    </div>
+    <div class="chat" id="chat"></div>
+    <div class="w-foot">
+      <div class="fakein" id="fakein"><span class="ph">Ask anything about DBmaestro&hellip;</span></div>
+      <div class="send" id="sendBtn"><svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg></div>
+    </div>
+    <div class="foot-note">Corvexa is AI &mdash; and says so. Humans can join anytime.</div>
+  </div>
+
+  <div class="titlecard" id="titlecard">
+    <div class="kicker" id="tcKicker"></div>
+    <h2 id="tcTitle"></h2>
+    <div class="sub" id="tcSub"></div>
+  </div>
+
+  <div class="dots" id="dots"></div>
+  <div class="brandmark"><b>Corvexa</b> <span>&middot; every visitor question is a lead waiting to happen</span></div>
+</div>
+
+<div class="controls">
+  <span class="lbl">Scenario</span>
+  <button data-jump="0">1 &middot; Pricing</button>
+  <button data-jump="1">2 &middot; Why us</button>
+  <button data-jump="2">3 &middot; Best seller</button>
+  <button data-jump="3">4 &middot; Human</button>
+  <span class="sep"></span>
+  <button id="btnPlay" class="primary">Pause</button>
+  <button id="btnRestart">Restart scenario</button>
+  <button id="btnAll">Play all from start</button>
+  <span class="sep"></span>
+  <span class="lbl">Speed</span>
+  <button data-speed="0.75">0.75&times;</button>
+  <button data-speed="1" class="primary">1&times;</button>
+  <button data-speed="1.35">1.35&times;</button>
+</div>
+
+<script>
+"use strict";
+
+/* ---------------- SCRIPT DATA ----------------
+   v  = visitor message (appears after a short pause)
+   vt = visitor message TYPED live in the input bar, then sent (for names/emails)
+   b  = Corvexa message (typing dots first)
+   h  = human agent message
+   q  = IBM quote card
+   cap= capture card (labelled card asking for details)
+   btn= in-chat button that gets clicked, then morphs to its "done" text
+   sys= system pill
+   w  = extra wait
+------------------------------------------------ */
+var SCENARIOS = [
+{
+  chip: "Pricing question \u2192 qualified quote request",
+  title: "\u201CHow much does it cost?\u201D becomes a <em>qualified lead</em>",
+  sub: "Corvexa clears the licensing confusion, asks one smart question, and the visitor types their details right in the chat.",
+  steps: [
+    {t:"v", x:"Hi, how much does DBmaestro cost?"},
+    {t:"b", x:"DBmaestro provides flexible, usage-based pricing that scales with your organization\u2019s size and database complexity. Prices are tailored to the number of environments or schema connections, and you can request a customized quote from the sales team to see the best plan for your needs."},
+    {t:"b", x:"Roughly how many environments do you run across dev, test, and production? With that, I can get you a precise quote instead of a range."},
+    {t:"v", x:"Yes please \uD83D\uDC4D"},
+    {t:"cap", x:"I can help get you pricing. What email should we use to send pricing details?"},
+    {t:"vt", x:"Yaniv@gmail.com"},
+    {t:"b", x:"Oops! It looks like that\u2019s a personal email. Could you share your work or company email instead? That helps us get you connected faster!"},
+    {t:"vt", x:"Yaniv@dbmaestro.com"},
+    {t:"b", x:"May I have your full name?"},
+    {t:"vt", x:"Yaniv Yehuda"},
+    {t:"btn", x:"Send my tailored quote", done:"Request sent \u2713"},
+    {t:"b", x:"Done, Yaniv. The team will reach out once with your quote and the package comparison \u2014 no spam, no chasing."},
+    {t:"sys", x:"Hot lead captured \u00B7 synced to CRM", tick:true},
+    {t:"w", ms:2200}
+  ]
+},
+{
+  chip: "\u201CWhy you over others?\u201D \u2192 case study capture",
+  title: "The comparison question becomes a <em>case study in their inbox</em>",
+  sub: "Corvexa answers honestly, backs it with IBM\u2019s own words, and turns proof into permission to follow up.",
+  steps: [
+    {t:"v", x:"Why should we pick DBmaestro over other tools?"},
+    {t:"b", x:"Honest answer: most DevOps platforms stop at the application layer. DBmaestro is built for the layer they skip \u2014 the database, the hardest part of delivery to automate."},
+    {t:"b", x:"That means five things most tools don\u2019t cover together: release automation with certified rollbacks, drift detection, database source control, DORA observability, and compliance automation."},
+    {t:"q"},
+    {t:"b", x:"Want the case study closest to your industry sent to your inbox?"},
+    {t:"v", x:"We\u2019re in banking, so yes"},
+    {t:"b", x:"Great fit. One of the largest international banks runs 60 releases a day with zero DBA involvement on DBmaestro. Which email should I send it to?"},
+    {t:"vt", x:"daniel@meridianbank.com"},
+    {t:"b", x:"On its way, Daniel \u2014 one email, exactly what you asked for. If it lands well, I can set up a walkthrough for your team too."},
+    {t:"sys", x:"Lead captured \u00B7 case study queued", tick:true},
+    {t:"w", ms:2200}
+  ]
+},
+{
+  chip: "Best-seller question \u2192 demo request",
+  title: "\u201CWhat\u2019s your best product?\u201D becomes a <em>booked walkthrough</em>",
+  sub: "Corvexa names the flagship, digs into the visitor\u2019s real pain, and converts curiosity into a demo request.",
+  steps: [
+    {t:"v", x:"What\u2019s your most popular product?"},
+    {t:"b", x:"The flagship is Database Release Automation \u2014 end-to-end CI/CD for your database. It\u2019s where most teams start, because it removes the biggest delivery bottleneck first."},
+    {t:"b", x:"Teams then add Source Control, Observability, and Security & Compliance as they scale. What\u2019s slowing your releases today \u2014 manual scripts, failed deployments, or audit pressure?"},
+    {t:"v", x:"Failed deployments mostly. Every release needs our DBA to babysit it."},
+    {t:"b", x:"That\u2019s the classic pattern \u2014 and exactly what self-service releases fix. One Fortune 250 company went from 6-day release cycles to 15 minutes. Want a short demo focused on your failure pattern?"},
+    {t:"v", x:"Sure, let\u2019s do it"},
+    {t:"b", x:"Excellent. Drop your name and work email, and the team will find a time that suits you."},
+    {t:"vt", x:"Marco Rossi \u2014 marco@velatechnologies.com"},
+    {t:"b", x:"Locked in, Marco. The team will reach out to set it up \u2014 and they\u2019ll come prepared for the failed-deployment story."},
+    {t:"sys", x:"Demo request captured \u00B7 synced to calendar flow", tick:true},
+    {t:"w", ms:2200}
+  ]
+},
+{
+  chip: "\u201CCan I talk to a human?\u201D \u2192 live takeover",
+  title: "Asking for a human is <em>never a dead end</em>",
+  sub: "Corvexa is transparent AI. It captures context, then hands the conversation to a real person \u2014 mid-chat, no repeats.",
+  steps: [
+    {t:"v", x:"Can I talk to a real person?"},
+    {t:"b", x:"Of course \u2014 you\u2019re chatting with Corvexa, DBmaestro\u2019s AI assistant, and I never pretend otherwise. Let me bring a human in."},
+    {t:"b", x:"While I check who\u2019s available: what should they help you with?"},
+    {t:"v", x:"We need help scoping a rollout across a few teams."},
+    {t:"b", x:"Got it. And your name and work email, so the team can greet you properly?"},
+    {t:"vt", x:"Elena Petrova \u2014 elena@corestreamhq.com"},
+    {t:"sys", x:"Alex from DBmaestro joined the chat", human:true},
+    {t:"h", x:"Hi Elena, Alex here \u2014 a real human \uD83D\uDC4B I\u2019ve read your chat with Corvexa, so no need to repeat anything. A multi-team rollout is a fun one: how many teams are we talking about?"},
+    {t:"v", x:"Four teams to start. Great, let\u2019s talk!"},
+    {t:"sys", x:"Human takeover \u00B7 live conversation", tick:true},
+    {t:"w", ms:2400}
+  ]
+}
+];
+
+/* ---------------- ENGINE ---------------- */
+var chat = document.getElementById("chat");
+var tc = document.getElementById("titlecard");
+var chip = document.getElementById("chip");
+var fakein = document.getElementById("fakein");
+var sendBtn = document.getElementById("sendBtn");
+var PLACEHOLDER = '<span class="ph">Ask anything about DBmaestro\u2026</span>';
+var playing = true, speed = 1, playAll = true, runId = 0, currentScenario = 0;
+
+var dotsEl = document.getElementById("dots");
+SCENARIOS.forEach(function(){ dotsEl.appendChild(document.createElement("i")); });
+var dots = Array.prototype.slice.call(dotsEl.children);
+
+function W(ms, alive){
+  return new Promise(function(resolve, reject){
+    var remaining = ms;
+    function tick(){
+      if(!alive()){ reject(new Error("stop")); return; }
+      if(playing){
+        var step = Math.min(70, remaining);
+        remaining -= step * speed;
+        if(remaining <= 0){ resolve(); return; }
+      }
+      setTimeout(tick, 70);
+    }
+    tick();
+  });
+}
+
+function el(html){ var d = document.createElement("div"); d.innerHTML = html; return d.firstElementChild; }
+function scrollChat(){ chat.scrollTo({top: chat.scrollHeight, behavior: "smooth"}); }
+function readTime(t){ return Math.min(3400, 900 + t.length * 26); }
+
+function addBubble(cls, text, whoLabel){
+  if(whoLabel){ chat.appendChild(el('<div class="who">' + whoLabel + '</div>')); }
+  var m = el('<div class="msg ' + cls + '"></div>');
+  m.textContent = text;
+  chat.appendChild(m); scrollChat();
+}
+
+function addQuoteCard(){
+  chat.appendChild(el(
+    '<div class="qcard">' +
+      '<div class="q">IBM embedded DBmaestro into its own DevOps ecosystem \u2014 describing it as <b>\u201Cremoving one of the last barriers to true end-to-end DevOps.\u201D</b></div>' +
+      '<div class="att"><span class="ibm">IBM</span><small>James Hunter<br>Program Director, IBM DevOps Automation</small></div>' +
+    '</div>'));
+  scrollChat();
+}
+
+function addCaptureCard(text){
+  var c = el('<div class="qcard capcard"><div class="cap-label">Capture · tailored quote</div><div class="q"></div></div>');
+  c.querySelector(".q").textContent = text;
+  chat.appendChild(c); scrollChat();
+}
+
+function addSys(cfg){
+  var inner = (cfg.human ? '<span class="h-dot"></span>' : '') + (cfg.tick ? '<span class="tick">\u2713</span>' : '');
+  var s = el('<div class="sys">' + inner + '</div>');
+  s.appendChild(document.createTextNode(cfg.x));
+  chat.appendChild(s); scrollChat();
+}
+
+async function showTyping(ms, kind, alive){
+  var t = el('<div class="typing' + (kind ? ' ' + kind : '') + '"><s></s><s></s><s></s></div>');
+  chat.appendChild(t); scrollChat();
+  try{ await W(ms, alive); } finally { t.remove(); }
+}
+
+/* visitor types the text live in the input bar, presses send, message appears */
+async function typeInInput(text, alive){
+  var typed = document.createElement("span");
+  typed.className = "typed";
+  var caret = el('<span class="caret"></span>');
+  fakein.innerHTML = "";
+  fakein.appendChild(typed); fakein.appendChild(caret);
+  await W(400, alive);
+  try{
+    for(var c = 0; c < text.length; c++){
+      typed.textContent += text.charAt(c);
+      await W(48, alive);
+    }
+    await W(350, alive);
+    sendBtn.classList.add("pressed");
+    await W(180, alive);
+    sendBtn.classList.remove("pressed");
+    addBubble("visitor", text);
+  } finally {
+    fakein.innerHTML = PLACEHOLDER;
+  }
+  await W(600, alive);
+}
+
+async function playScene(idx, alive){
+  currentScenario = idx;
+  dots.forEach(function(d, i){ d.classList.toggle("on", i === idx); });
+  chat.innerHTML = "";
+  fakein.innerHTML = PLACEHOLDER;
+  chip.classList.remove("show");
+
+  var sc = SCENARIOS[idx];
+  document.getElementById("tcKicker").textContent = "Scenario 0" + (idx + 1) + " of 04";
+  document.getElementById("tcTitle").innerHTML = sc.title;
+  document.getElementById("tcSub").textContent = sc.sub;
+  tc.classList.add("show");
+  await W(3200, alive);
+  tc.classList.remove("show");
+  document.getElementById("chipNum").textContent = "0" + (idx + 1);
+  document.getElementById("chipLabel").textContent = sc.chip;
+  chip.classList.add("show");
+  await W(650, alive);
+
+  var humanIntroduced = false;
+  for(var s = 0; s < sc.steps.length; s++){
+    var st = sc.steps[s];
+    if(st.t === "v"){
+      await showTyping(Math.min(1400, 500 + st.x.length * 6), "v", alive);
+      addBubble("visitor", st.x);
+      await W(readTime(st.x) * 0.55, alive);
+    } else if(st.t === "vt"){
+      await typeInInput(st.x, alive);
+    } else if(st.t === "b"){
+      await showTyping(Math.min(2000, 700 + st.x.length * 7), "", alive);
+      addBubble("bot", st.x);
+      await W(readTime(st.x), alive);
+    } else if(st.t === "h"){
+      await showTyping(1500, "h", alive);
+      addBubble("human", st.x, humanIntroduced ? null : "Alex \u00B7 DBmaestro team");
+      humanIntroduced = true;
+      await W(readTime(st.x), alive);
+    } else if(st.t === "cap"){
+      await showTyping(1300, "", alive);
+      addCaptureCard(st.x);
+      await W(readTime(st.x), alive);
+    } else if(st.t === "btn"){
+      var btn = el('<div class="capbtn"></div>');
+      btn.textContent = st.x;
+      chat.appendChild(btn); scrollChat();
+      await W(1600, alive);
+      btn.classList.add("pressed");
+      await W(200, alive);
+      btn.classList.remove("pressed");
+      btn.classList.add("sent");
+      btn.textContent = st.done;
+      scrollChat();
+      await W(1200, alive);
+    } else if(st.t === "q"){
+      await showTyping(1300, "", alive);
+      addQuoteCard();
+      await W(3600, alive);
+    } else if(st.t === "sys"){
+      addSys(st);
+      await W(1400, alive);
+    } else if(st.t === "w"){
+      await W(st.ms, alive);
+    }
+  }
+}
+
+async function run(startIdx){
+  var id = ++runId;
+  function alive(){ return id === runId; }
+  var idx = startIdx;
+  try{
+    for(;;){
+      await playScene(idx, alive);
+      if(!playAll) break;
+      idx = (idx + 1) % SCENARIOS.length;
+    }
+  } catch(e){ /* aborted by a jump — expected */ }
+}
+
+/* ---------------- CONTROLS ---------------- */
+var btnPlay = document.getElementById("btnPlay");
+btnPlay.addEventListener("click", function(){
+  playing = !playing;
+  btnPlay.textContent = playing ? "Pause" : "Play";
+});
+document.getElementById("btnRestart").addEventListener("click", function(){
+  playing = true; btnPlay.textContent = "Pause";
+  run(currentScenario);
+});
+document.getElementById("btnAll").addEventListener("click", function(){
+  playAll = true; playing = true; btnPlay.textContent = "Pause";
+  run(0);
+});
+Array.prototype.forEach.call(document.querySelectorAll("[data-jump]"), function(b){
+  b.addEventListener("click", function(){
+    playAll = true; playing = true; btnPlay.textContent = "Pause";
+    run(parseInt(b.getAttribute("data-jump"), 10));
+  });
+});
+Array.prototype.forEach.call(document.querySelectorAll("[data-speed]"), function(b){
+  b.addEventListener("click", function(){
+    speed = parseFloat(b.getAttribute("data-speed"));
+    Array.prototype.forEach.call(document.querySelectorAll("[data-speed]"), function(x){ x.classList.remove("primary"); });
+    b.classList.add("primary");
+  });
+});
+
+/* start */
+run(0);
+</script>
+</body>
+</html>
