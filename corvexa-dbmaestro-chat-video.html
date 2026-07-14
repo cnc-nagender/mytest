@@ -69,7 +69,8 @@
   .mrow.bot{align-self:flex-start}
   .mrow.visitor{align-self:flex-end;flex-direction:row-reverse}
   .mrow .msg{max-width:100%}
-  .mav{width:26px;height:26px;border-radius:50%;flex-shrink:0;object-fit:cover;background:#fff;border:1px solid var(--line);opacity:0;animation:pop .38s cubic-bezier(.2,.9,.3,1.2) forwards}
+  .mav{width:26px;height:26px;border-radius:50%;flex-shrink:0;object-fit:contain;padding:2px;background:#fff;border:1px solid var(--line);opacity:0;animation:pop .38s cubic-bezier(.2,.9,.3,1.2) forwards}
+  .mrow.bot img.mav{background:linear-gradient(120deg,var(--violet-deep),var(--violet));border-color:var(--violet)}
   .mav-fallback{display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:12px}
   .mav-fallback.bot{background:var(--violet);color:#fff;border-color:var(--violet)}
   .mav-fallback.visitor{background:#fff;color:var(--violet-deep)}
