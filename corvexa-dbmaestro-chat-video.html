@@ -64,6 +64,15 @@
   .msg.visitor{align-self:flex-end;color:#fff;border-bottom-right-radius:var(--r-sm);background:linear-gradient(120deg,var(--violet-deep),var(--violet));box-shadow:0 8px 18px -8px rgba(79,61,214,.55)}
   .msg.human{align-self:flex-start;background:var(--human-soft);border-bottom-left-radius:var(--r-sm)}
   .msg b{font-weight:650}
+
+  .mrow{display:flex;align-items:flex-end;gap:8px;max-width:82%}
+  .mrow.bot{align-self:flex-start}
+  .mrow.visitor{align-self:flex-end;flex-direction:row-reverse}
+  .mrow .msg{max-width:100%}
+  .mav{width:26px;height:26px;border-radius:50%;flex-shrink:0;object-fit:cover;background:#fff;border:1px solid var(--line);opacity:0;animation:pop .38s cubic-bezier(.2,.9,.3,1.2) forwards}
+  .mav-fallback{display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:12px}
+  .mav-fallback.bot{background:var(--violet);color:#fff;border-color:var(--violet)}
+  .mav-fallback.visitor{background:#fff;color:var(--violet-deep)}
   .who{font-size:11px;font-weight:600;color:var(--human);margin:2px 4px -4px;opacity:0;animation:pop .3s .05s forwards}
 
   .sys{align-self:center;font-size:11.5px;font-weight:600;color:var(--muted);background:#fff;border:1px solid var(--line);padding:6px 14px;border-radius:999px;display:flex;align-items:center;gap:7px;opacity:0;animation:pop .4s forwards}
@@ -279,6 +288,23 @@ function W(ms, alive){
 }
 
 function el(html){ var d = document.createElement("div"); d.innerHTML = html; return d.firstElementChild; }
+
+/* per-message avatars: agent logo on Corvexa replies, customer logo on visitor replies */
+var AGENT_LOGO = "./assets/chatbot-agent-logo.png";
+var CUSTOMER_LOGO = "./assets/customer-logo.png";
+function avatarEl(kind){
+  var img = document.createElement("img");
+  img.className = "mav";
+  img.alt = "";
+  img.src = kind === "bot" ? AGENT_LOGO : CUSTOMER_LOGO;
+  img.onerror = function(){
+    var s = document.createElement("span");
+    s.className = "mav mav-fallback " + kind;
+    s.textContent = kind === "bot" ? "C" : "V";
+    img.replaceWith(s);
+  };
+  return img;
+}
 function scrollChat(){ chat.scrollTo({top: chat.scrollHeight, behavior: "smooth"}); }
 function readTime(t){ return Math.min(3400, 900 + t.length * 26); }
 
@@ -286,7 +312,15 @@ function addBubble(cls, text, whoLabel){
   if(whoLabel){ chat.appendChild(el('<div class="who">' + whoLabel + '</div>')); }
   var m = el('<div class="msg ' + cls + '"></div>');
   m.textContent = text;
-  chat.appendChild(m); scrollChat();
+  if(cls === "bot" || cls === "visitor"){
+    var row = el('<div class="mrow ' + cls + '"></div>');
+    row.appendChild(avatarEl(cls));
+    row.appendChild(m);
+    chat.appendChild(row);
+  } else {
+    chat.appendChild(m);
+  }
+  scrollChat();
 }
 
 function addQuoteCard(){
